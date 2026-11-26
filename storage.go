@@ -9,9 +9,35 @@ type TaskStorage interface {
     Update(task Task) error
 }
 
+
+type FakeStorage struct {
+    addErr error
+}
+
+func (s *FakeStorage) Add(task Task) error {
+    return s.addErr
+}
+
+func (s *FakeStorage) GetAll() ([]Task, error) {
+    panic("unexpected call to GetAll")
+}
+
+func (s *FakeStorage) Delete(id int) error {
+    panic("unexpected call to Delete")
+}
+
+func (s *FakeStorage) Update(task Task) error {
+    panic("unexpected call to Update")
+}
+
+type JSONStorage struct {
+    filename string
+}
+
 type MemoryStorage struct {
     tasks []Task
 }
+
 
 func (s *MemoryStorage) Add(task Task) error {
     s.tasks = append(s.tasks, task)
@@ -19,9 +45,6 @@ func (s *MemoryStorage) Add(task Task) error {
 }
 
 func (s *MemoryStorage) GetAll() ([]Task, error) {
-    if len(s.tasks) == 0 {
-        return nil, fmt.Errorf("no tasks")
-    }
     return append([]Task(nil), s.tasks...), nil
 }
 
@@ -32,7 +55,7 @@ func (s *MemoryStorage) Delete(id int) error {
             return nil
         }
     }
-    return fmt.Errorf("task %d not found", id)
+    return fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
 }
 
 func (s *MemoryStorage) Update(task Task) error {
@@ -42,7 +65,7 @@ func (s *MemoryStorage) Update(task Task) error {
             return nil
         }
     }
-    return fmt.Errorf("task %d not found", task.ID)
+    return fmt.Errorf("task ID %d: %w", task.ID, ErrTaskNotFound)
 }
 
 func PrintAllTasks(storage TaskStorage) error {

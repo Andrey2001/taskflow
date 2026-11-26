@@ -1,10 +1,16 @@
 package main
 
+import "strings"
+
 type TaskService struct {
 	storage TaskStorage 
 }
 
 func (serv *TaskService) CreateTask(title string) error {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return ErrEmptyTitle
+	}
 	err := serv.storage.Add(Task{ID: idCounter, Title: title})
 	if err != nil {
 		return err

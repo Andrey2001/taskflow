@@ -1,40 +1,43 @@
-	package main
+package main
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func newTestService() *TaskService {
-    storage := &MemoryStorage{}
-    return NewTaskService(storage)
+	storage := &MemoryStorage{}
+	return NewTaskService(storage)
 }
 
 func createTestTask(t *testing.T, service *TaskService, title string) {
-    t.Helper()
+	t.Helper()
 
-    err := service.CreateTask(title)
-    if err != nil {
-        t.Fatalf("CreateTask failed: %v", err)
-    }
+	err := service.CreateTask(title)
+	if err != nil {
+		t.Fatalf("CreateTask failed: %v", err)
+	}
 }
 
 func getSingleTask(t *testing.T, service *TaskService) Task {
-    t.Helper()
+	t.Helper()
 
-    tasks, err := service.ListTasks()
-    if err != nil {
-        t.Fatalf("ListTasks failed: %v", err)
-    }
+	tasks, err := service.ListTasks()
+	if err != nil {
+		t.Fatalf("ListTasks failed: %v", err)
+	}
 
-    if len(tasks) != 1 {
-        t.Fatalf("expected 1 task, got %d", len(tasks))
-    }
+	if len(tasks) != 1 {
+		t.Fatalf("expected 1 task, got %d", len(tasks))
+	}
 
-    return tasks[0]
+	return tasks[0]
 }
 
 func TestCreateTask(t *testing.T) {
-    service := newTestService()
+	service := newTestService()
 
-    createTestTask(t, service, "Learn Go")
+	createTestTask(t, service, "Learn Go")
 	task := getSingleTask(t, service)
 	if task.ID != 0 {
 		t.Errorf("Wrong ID %d", task.ID)
@@ -48,9 +51,9 @@ func TestCreateTask(t *testing.T) {
 }
 
 func TestCompleteTask(t *testing.T) {
-    service := newTestService()
+	service := newTestService()
 
-    createTestTask(t, service, "Learn Go")
+	createTestTask(t, service, "Learn Go")
 	task := getSingleTask(t, service)
 	err := service.CompleteTask(task.ID)
 	if err != nil {
@@ -73,5 +76,72 @@ func TestCompleteTaskWrongID(t *testing.T) {
 	err := service.CompleteTask(256)
 	if err == nil {
 		t.Errorf("expected error for nonexistent task ID, got nil")
+	}
+}
+
+func TestCreateTaskStorageError(t *testing.T) {
+	expectedErr := errors.New("storage unavailable")
+	storage := &FakeStorage{
+		addErr: expectedErr,
+	}
+
+	service := NewTaskService(storage)
+
+	err := service.CreateTask("Learn Go")
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("expected error %v, got %v", expectedErr, err)
+	}
+}
+
+func TestCreateTaskEmptyTitle (t *testing.T) {
+	service := newTestService()
+
+	err := service.CreateTask("")
+	if !errors.Is(err, ErrEmptyTitle) {
+		t.Errorf("expected error %v, got %v", ErrEmptyTitle, err)
+	}
+}
+
+func TestCreateTaskDiffTitle (t *testing.T) {
+	tests := []struct {
+		name      string
+		title     string
+		wantErr   error
+		wantTitle string
+	}{
+		{"empty title", "", ErrEmptyTitle, ""},
+		{"spaces only", "   ", ErrEmptyTitle, ""},
+		{"tab only", "\t", ErrEmptyTitle, ""},
+		{"valid title", "Learn Go", nil, "Learn Go"},
+		{"trimmed title", "  Learn Go  ", nil, "Learn Go"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			service := newTestService()
+
+			err := service.CreateTask(tt.title)
+			if !errors.Is(err, tt.wantErr) {
+				t.Errorf("expected error %v, got %v", tt.wantErr, err)
+			}
+
+			tasks, err := service.ListTasks()
+			if err != nil {
+				t.Fatalf("ListTasks failed: %v", err)
+			}
+
+			if tt.wantErr != nil {
+				if len(tasks) != 0 {
+					t.Errorf("expected 0 tasks, got %d", len(tasks))
+				}
+			} else {
+				if len(tasks) != 1 {
+					t.Fatalf("expected 1 task, got %d", len(tasks))
+				}
+				if tasks[0].Title != tt.wantTitle {
+					t.Errorf("Expected title %s, got %s", tt.wantTitle, tasks[0].Title)
+				}
+			}
+		})
 	}
 }

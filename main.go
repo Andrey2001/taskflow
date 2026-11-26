@@ -1,8 +1,12 @@
 package main
 
 import "fmt"
+import "errors"
 
 var idCounter = 0
+
+var ErrTaskNotFound = errors.New("task not found")
+var ErrEmptyTitle = errors.New("title cannot be empty")
 
 func AddTask(tasks []Task, title string) []Task {
     tasks = append(tasks, Task{
@@ -28,7 +32,7 @@ func CompleteTask(tasks []Task, id int) error {
             return nil
         }
     }
-    return fmt.Errorf("task with ID %d not found", id)
+    return fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
 }
 
 func DeleteTask(tasks []Task, id int) []Task {
@@ -46,7 +50,7 @@ func FindTask(tasks []Task, id int) (*Task, error) {
             return &tasks[i], nil
         }
     }
-    return nil, fmt.Errorf("task with ID %d not found", id)
+    return nil, fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
 }
 
 func CountCompleted(tasks []Task) int {
