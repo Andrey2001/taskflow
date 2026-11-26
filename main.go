@@ -107,4 +107,17 @@ func main() {
     }
 
     fmt.Println(tasks)
+
+    storage = &JSONStorage{"tasks.json"}
+    storage.Add(Task{
+        ID:    3,
+        Title: "Learn JSON",
+    })
+
+    tasks, err = storage.GetAll()
+    if err != nil {
+        fmt.Println(err)
+    }
+
+    fmt.Println(tasks)
 }

@@ -30,10 +30,6 @@ func (s *FakeStorage) Update(task Task) error {
     panic("unexpected call to Update")
 }
 
-type JSONStorage struct {
-    filename string
-}
-
 type MemoryStorage struct {
     tasks []Task
 }
