@@ -1,123 +1,101 @@
 package main
 
-import "fmt"
-import "errors"
-
-var idCounter = 0
+import (
+	"errors"
+	"fmt"
+	"os"
+)
 
 var ErrTaskNotFound = errors.New("task not found")
 var ErrEmptyTitle = errors.New("title cannot be empty")
+var ErrNoTaskName = errors.New("no task name")
+var ErrNoTaskID = errors.New("no task ID")
 
-func AddTask(tasks []Task, title string) []Task {
-    tasks = append(tasks, Task{
-        ID: idCounter,
-        Title: title,
-        Completed: false,
-    })
-    idCounter++
-    return tasks
+
+func handleAdd(service *TaskService, args []string) error {
+	if len(args) < 1 {
+		return ErrNoTaskName
+	}
+	return service.CreateTask(args[0])
 }
 
-func PrintTasks(tasks []Task) {
-    for _, task := range tasks {
-        fmt.Println(task.ID, task.Title, task.Completed)
-    }
-    fmt.Println()
+func handleList(service *TaskService) error {
+    tasks, err := service.ListTasks()
+	if err != nil {
+		return err
+	}
+	if len(tasks) == 0 {
+		fmt.Println("No tasks yet")
+    	return nil
+	}
+	for i := range tasks {
+		status := " "
+		if tasks[i].Completed {
+			status = "x"
+		}
+		fmt.Printf("\n[%s] %s\n   %s\n", status, tasks[i].Title, tasks[i].ID)
+	}
+	fmt.Printf("\nTotal tasks: %d\n", len(tasks))
+	return nil
 }
 
-func CompleteTask(tasks []Task, id int) error {
-    for i, task := range tasks {
-        if task.ID == id {
-            tasks[i].Completed = true
-            return nil
-        }
-    }
-    return fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
+func handleComplete(service *TaskService, args []string) error {
+    if len(args) < 1 {
+		return ErrNoTaskID
+	}
+	return service.CompleteTask(TaskID(args[0]))
 }
 
-func DeleteTask(tasks []Task, id int) []Task {
-    for i, task := range tasks {
-        if task.ID == id {
-            return append(tasks[:i], tasks[i+1:]...)
-        }
-    }
-    return tasks
+func handleDelete(service *TaskService, args []string) error {
+    if len(args) < 1 {
+		return ErrNoTaskID
+	}
+	return service.DeleteTask(TaskID(args[0]))
 }
-
-func FindTask(tasks []Task, id int) (*Task, error) {
-    for i := range tasks {
-        if tasks[i].ID == id {
-            return &tasks[i], nil
-        }
-    }
-    return nil, fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
-}
-
-func CountCompleted(tasks []Task) int {
-    cntr := 0
-    for _, task := range tasks {
-        if task.Completed {
-            cntr++
-        }
-    }
-    return cntr
-}
-
-func GetPendingTasks(tasks []Task) []Task {
-    var pendTask []Task
-    for _, task := range tasks {
-        if !task.Completed {
-            pendTask = append(pendTask, task)
-        }
-    }
-    return pendTask
+func handleRename(service *TaskService, args []string) error {
+    if len(args) < 2 {
+		return ErrNoTaskID
+	}
+	tasks, err := service.ListTasks()
+	if err != nil {
+		return  nil
+	}
+	task, err := FindTask(tasks, TaskID(args[0]))
+	if err != nil {
+		return nil
+	}
+	err = task.Rename(args[1])
+	if err != nil {
+		return  nil
+	}
+	return service.storage.Update(*task)
 }
 
 func main() {
-    tasks := []Task{
-        {ID: 1, Title: "Learn Go", Completed: false},
-        {ID: 2, Title: "Learn C++", Completed: true},
-    }
-    idCounter  = 3
-    tasks = AddTask(tasks, "Clean teeth")
-    PrintTasks(tasks)
-    if err := CompleteTask(tasks, 3); err != nil {
-        fmt.Println("Error:", err)
-    }
-    PrintTasks(tasks)
-
-    if _, err:= FindTask(tasks, 2); err != nil {
-        fmt.Println("Error:", err)
-    }
-    count := CountCompleted(tasks)
-    fmt.Println("Completed:", count)
-    PrintTasks(GetPendingTasks(tasks))
-
-
-    var storage TaskStorage = &MemoryStorage{}
-
-    storage.Add(Task{
-        ID:    1,
-        Title: "Learn interfaces",
-    })
-
-    tasks, err := storage.GetAll()
-    if err != nil {
-        fmt.Println(err)
-    }
-
-    fmt.Println(tasks)
-
-    storage = &JSONStorage{"tasks.json"}
-    storage.Add(Task{
-        ID:    3,
-        Title: "Learn JSON",
-    })
-
-    tasks, err = storage.GetAll()
-    if err != nil {
-        fmt.Println(err)
-    }
-
-    fmt.Println(tasks)
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "No command provided")
+		os.Exit(1)
+	}
+	storage := NewJSONStorage("tasks.json")
+	service := NewTaskService(storage)
+	command := os.Args[1]
+	var err error
+	switch command {
+	case "add":
+		err = handleAdd(service, os.Args[2:])
+	case "list":
+		err = handleList(service)
+	case "complete":
+		err = handleComplete(service, os.Args[2:])
+	case "delete":
+		err = handleDelete(service, os.Args[2:])
+	case "rename":
+		err = handleRename(service, os.Args[2:])
+	default:
+		err = errors.New("Unknown command")
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }

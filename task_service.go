@@ -1,9 +1,11 @@
 package main
 
-import "strings"
+import (
+	"strings"
+)
 
 type TaskService struct {
-	storage TaskStorage 
+	storage TaskStorage
 }
 
 func (serv *TaskService) CreateTask(title string) error {
@@ -11,16 +13,15 @@ func (serv *TaskService) CreateTask(title string) error {
 	if title == "" {
 		return ErrEmptyTitle
 	}
-	err := serv.storage.Add(Task{ID: idCounter, Title: title})
+	err := serv.storage.Add(Task{ID: NewTaskID(), Title: title})
 	if err != nil {
 		return err
 	}
 
-	idCounter++
 	return nil
 }
 
-func (serv *TaskService) CompleteTask(id int) error {
+func (serv *TaskService) CompleteTask(id TaskID) error {
 	tasks, err := serv.storage.GetAll()
 	if err != nil {
 		return err
@@ -38,7 +39,15 @@ func (serv *TaskService) ListTasks() ([]Task, error) {
 }
 
 func NewTaskService(storage TaskStorage) *TaskService {
-    return &TaskService{
-        storage: storage,
-    }
+	return &TaskService{
+		storage: storage,
+	}
+}
+
+func (serv *TaskService) DeleteTask(id TaskID) error {
+	return serv.storage.Delete(id)
+}
+
+func (serv *TaskService) RenameTask(id TaskID, title string) error {
+	return serv.storage.Update(Task{ID: id, Title: title})
 }

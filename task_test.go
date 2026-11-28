@@ -39,9 +39,7 @@ func TestCreateTask(t *testing.T) {
 
 	createTestTask(t, service, "Learn Go")
 	task := getSingleTask(t, service)
-	if task.ID != 0 {
-		t.Errorf("Wrong ID %d", task.ID)
-	}
+
 	if task.Title != "Learn Go" {
 		t.Errorf("Title = %q, want %q", task.Title, "Learn Go")
 	}
@@ -73,7 +71,7 @@ func TestCompleteTask(t *testing.T) {
 func TestCompleteTaskWrongID(t *testing.T) {
 	service := newTestService()
 
-	err := service.CompleteTask(256)
+	err := service.CompleteTask("256")
 	if err == nil {
 		t.Errorf("expected error for nonexistent task ID, got nil")
 	}

@@ -1,17 +1,7 @@
 [
     {
-        "id": 1,
-        "title": "Learn Go",
-        "completed": false
-    },
-    {
-        "id": 2,
-        "title": "Learn SQL",
-        "completed": false
-    },
-    {
-        "id": 3,
-        "title": "Learn JSON",
+        "id": "7e8a5ba7-2035-451b-b821-5f0ecf4c1e1d",
+        "title": "suck lol",
         "completed": false
     }
 ]

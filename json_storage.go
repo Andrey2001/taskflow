@@ -1,11 +1,11 @@
 package main
 
 import (
-	"os"
-	"errors"
-	"io/fs"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 )
 
 type JSONStorage struct {
@@ -53,7 +53,7 @@ func (s *JSONStorage) Add(task Task) error {
 	return s.save(tasks)
 }
 
-func (s *JSONStorage) Delete(id int) error {
+func (s *JSONStorage) Delete(id TaskID) error {
 	tasks, err := s.GetAll()
 	if err != nil {
 		return err
@@ -64,7 +64,7 @@ func (s *JSONStorage) Delete(id int) error {
 			return s.save(tasks)
 		}
 	}
-	return fmt.Errorf("task ID %d: %w", id, ErrTaskNotFound)
+	return fmt.Errorf("task ID %s: %w", id, ErrTaskNotFound)
 }
 
 func (s *JSONStorage) Update(task Task) error {
@@ -78,5 +78,5 @@ func (s *JSONStorage) Update(task Task) error {
 			return s.save(tasks)
 		}
 	}
-	return fmt.Errorf("task ID %d: %w", task.ID, ErrTaskNotFound)
+	return fmt.Errorf("task ID %s: %w", task.ID, ErrTaskNotFound)
 }
