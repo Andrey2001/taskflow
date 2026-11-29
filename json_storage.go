@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"sync"
 )
 
 type JSONStorage struct {
+	mu sync.RWMutex
 	filename string
 }
 
@@ -18,7 +20,7 @@ func NewJSONStorage(filename string) *JSONStorage {
 	}
 }
 
-func (s *JSONStorage) GetAll() ([]Task, error) {
+func (s *JSONStorage) load() ([]Task, error) {
 	data, err := os.ReadFile(s.filename)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -35,6 +37,12 @@ func (s *JSONStorage) GetAll() ([]Task, error) {
 	return tasks, nil
 }
 
+func (s *JSONStorage) GetAll() ([]Task, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.load()
+}
+
 func (s *JSONStorage) save(tasks []Task) error {
 	data, err := json.MarshalIndent(tasks, "", "    ")
 	if err != nil {
@@ -45,7 +53,9 @@ func (s *JSONStorage) save(tasks []Task) error {
 }
 
 func (s *JSONStorage) Add(task Task) error {
-	tasks, err := s.GetAll()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tasks, err := s.load()
 	if err != nil {
 		return err
 	}
@@ -54,7 +64,9 @@ func (s *JSONStorage) Add(task Task) error {
 }
 
 func (s *JSONStorage) Delete(id TaskID) error {
-	tasks, err := s.GetAll()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tasks, err := s.load()
 	if err != nil {
 		return err
 	}
@@ -68,7 +80,9 @@ func (s *JSONStorage) Delete(id TaskID) error {
 }
 
 func (s *JSONStorage) Update(task Task) error {
-	tasks, err := s.GetAll()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tasks, err := s.load()
 	if err != nil {
 		return err
 	}

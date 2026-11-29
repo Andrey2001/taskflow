@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 type TaskStorage interface {
 	Add(task Task) error
@@ -29,20 +32,29 @@ func (s *FakeStorage) Update(task Task) error {
 	panic("unexpected call to Update")
 }
 
+
+
 type MemoryStorage struct {
+	mu    sync.RWMutex
 	tasks []Task
 }
 
 func (s *MemoryStorage) Add(task Task) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.tasks = append(s.tasks, task)
 	return nil
 }
 
 func (s *MemoryStorage) GetAll() ([]Task, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return append([]Task(nil), s.tasks...), nil
 }
 
 func (s *MemoryStorage) Delete(id TaskID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for i, task := range s.tasks {
 		if task.ID == id {
 			s.tasks = append(s.tasks[:i], s.tasks[i+1:]...)
@@ -53,6 +65,8 @@ func (s *MemoryStorage) Delete(id TaskID) error {
 }
 
 func (s *MemoryStorage) Update(task Task) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for i, t := range s.tasks {
 		if t.ID == task.ID {
 			s.tasks[i] = task
